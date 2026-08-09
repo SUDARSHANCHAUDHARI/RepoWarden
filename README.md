@@ -1,17 +1,36 @@
-# RepoWarden
+<h1 align="center">RepoWarden</h1>
 
-One repo-scanning engine, three modes. Stdlib Python (shells out to `git`; `trufflehog` for secrets).
+<p align="center">One repo-scanning engine, three modes</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python 3">
+  <img src="https://img.shields.io/badge/platform-macOS-000000?logo=apple" alt="macOS">
+  <img src="https://img.shields.io/badge/version-1.0-6f42c1" alt="Version 1.0">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
+</p>
+
+One repo-scanning engine, three modes: dashboard : HTML + terminal overview of every repo (branch, dirty, ahead/behind, last commit, missing README/LICENSE/.gitignore) check     : single-repo pre-push gate (uncommitted, gitignore/README/LICENSE, quick secrets) secrets   : trufflehog scan of a path (repo or root) Stdlib only (shells out to git; trufflehog for secrets mode if present).
+
+## Usage
 
 ```bash
-python3 repo_warden.py                    # dashboard (terminal), default root ~/SUDARSHAN_CODE/sudarshan_repos
-python3 repo_warden.py --html             # dashboard as HTML (sortable, filterable)
-python3 repo_warden.py --root PATH --limit 20
-python3 repo_warden.py check [REPO]       # single-repo pre-push gate (default: cwd)
-python3 repo_warden.py secrets [PATH]     # trufflehog filesystem scan (default: cwd)
+python3 repo_warden.py                       # dashboard (terminal) of default root
+python3 repo_warden.py --html                # dashboard HTML
+python3 repo_warden.py --root PATH --limit N
+python3 repo_warden.py check [REPO_PATH]     # default: cwd
+python3 repo_warden.py secrets [PATH]        # trufflehog; default: cwd
 ```
 
-- **dashboard** — per repo: branch, dirty count, ahead/behind, last-commit age, missing README/LICENSE/.gitignore, stale (>90d). ~15s for 288 repos.
-- **check** — pass/warn gate: uncommitted, .gitignore, README, LICENSE, plus a quick regex secret scan of tracked files.
-- **secrets** — runs `trufflehog filesystem` and lists verified findings.
+## Requirements
 
-Prunes `node_modules`, `build`, `.gradle`, `DerivedData`, etc. Stops descending once a `.git` is found.
+- trufflehog (for the secrets scan)
+
+## About
+
+**RepoWarden** v1.0 — part of the SudarshanTechLabs Tools collection.
+
+Author: Sudarshan Chaudhari · Company: SudarshanTechLabs  
+© 2026 SudarshanTechLabs. All rights reserved.  
+[sunny.sudarshan@gmail.com](mailto:sunny.sudarshan@gmail.com)
+
+Licensed under the [MIT License](LICENSE).
