@@ -11,6 +11,13 @@
 
 One repo-scanning engine, three modes: dashboard : HTML + terminal overview of every repo (branch, dirty, ahead/behind, last commit, missing README/LICENSE/.gitignore) check     : single-repo pre-push gate (uncommitted, gitignore/README/LICENSE, quick secrets) secrets   : trufflehog scan of a path (repo or root) Stdlib only (shells out to git; trufflehog for secrets mode if present).
 
+## Screenshot
+
+<!-- Add a screenshot at docs/screenshot.png, then uncomment:
+<p align="center"><img src="docs/screenshot.png" alt="RepoWarden screenshot" width="640"></p>
+-->
+_Screenshot coming soon._
+
 ## Installation
 
 Clone the private repository, then run the documented commands from its root. Install any dependencies listed under Requirements.
