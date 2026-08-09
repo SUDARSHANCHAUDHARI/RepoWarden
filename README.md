@@ -11,6 +11,15 @@
 
 One repo-scanning engine, three modes: dashboard : HTML + terminal overview of every repo (branch, dirty, ahead/behind, last commit, missing README/LICENSE/.gitignore) check     : single-repo pre-push gate (uncommitted, gitignore/README/LICENSE, quick secrets) secrets   : trufflehog scan of a path (repo or root) Stdlib only (shells out to git; trufflehog for secrets mode if present).
 
+## Installation
+
+Clone the private repository, then run the documented commands from its root. Install any dependencies listed under Requirements.
+
+```bash
+git clone https://github.com/SUDARSHANCHAUDHARI/RepoWarden.git
+cd RepoWarden
+```
+
 ## Usage
 
 ```bash
@@ -24,6 +33,10 @@ python3 repo_warden.py secrets [PATH]        # trufflehog; default: cwd
 ## Requirements
 
 - trufflehog (for the secrets scan)
+
+## Tools catalog
+
+Part of the private [SudarshanTechLabs Tools Catalog](https://github.com/SUDARSHANCHAUDHARI/ToolsCatalog), which tracks related utilities and portfolio readiness.
 
 ## About
 
