@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
 </p>
 
-One repo-scanning engine, three modes: dashboard : HTML + terminal overview of every repo (branch, dirty, ahead/behind, last commit, missing README/LICENSE/.gitignore) check     : single-repo pre-push gate (uncommitted, gitignore/README/LICENSE, quick secrets) secrets   : trufflehog scan of a path (repo or root) Stdlib only (shells out to git; trufflehog for secrets mode if present).
+One repo-scanning engine with three modes — a portfolio dashboard, a single-repo pre-push gate, and a batch secrets scan. Shells out to git; uses trufflehog for the secrets mode.
 
 ## Screenshot
 
