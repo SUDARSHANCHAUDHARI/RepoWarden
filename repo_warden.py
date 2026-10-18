@@ -249,6 +249,13 @@ def secrets(path: Path):
     except (OSError, subprocess.TimeoutExpired) as e:
         print(f"{R}trufflehog failed: {e}{W}")
         return 1
+    # A failed or partial scan must not be reported as clean.
+    errors = [l for l in r.stderr.splitlines() if re.search(r'"level"\s*:\s*"error"|^\s*error\b', l, re.I)]
+    if r.returncode != 0 or errors:
+        print(f"{R}trufflehog scan failed (exit {r.returncode}) — results are incomplete:{W}")
+        for l in (errors or r.stderr.strip().splitlines())[-10:]:
+            print(f"    {l}")
+        return 1
     findings = [json.loads(l) for l in r.stdout.splitlines() if l.strip().startswith("{")]
     if not findings:
         print(f"  {G}✓ no verified secrets found.{W}\n")
