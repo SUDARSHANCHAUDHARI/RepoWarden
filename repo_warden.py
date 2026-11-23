@@ -20,6 +20,7 @@ Usage:
 import os
 import re
 import sys
+import html
 import json
 import argparse
 import subprocess
@@ -44,11 +45,44 @@ G, Y, R, W, B, DIM, CY = "\033[32m", "\033[33m", "\033[31m", "\033[0m", "\033[1m
 
 
 def git(repo: Path, args: list) -> str:
+    # Scanned repos are untrusted: their .git/config must not make us run commands
+    # (core.fsmonitor runs on every `git status`) or rewrite their index.
     try:
-        return subprocess.run(["git", "-C", str(repo)] + args,
+        return subprocess.run(["git", "-c", "core.fsmonitor=false", "--no-optional-locks",
+                               "-C", str(repo)] + args,
                               capture_output=True, text=True, timeout=15).stdout.strip()
     except (subprocess.TimeoutExpired, OSError):
         return ""
+
+
+_CTRL = re.compile(r'[\x00-\x1f\x7f-\x9f]')
+
+
+def tty_safe(s: str) -> str:
+    """Drop control chars (ANSI escapes, newlines) from repo/file names before printing."""
+    return _CTRL.sub("?", s)
+
+
+def script_json(obj) -> str:
+    """JSON safe to embed inside an HTML <script> block (no </script> breakout)."""
+    return (json.dumps(obj).replace("<", "\\u003c").replace(">", "\\u003e")
+            .replace("&", "\\u0026"))
+
+
+def parse_status_v2(status: str):
+    """Parse `git status --porcelain=v2 --branch` into (branch, ahead, behind, dirty)."""
+    branch, ahead, behind, dirty = "?", 0, 0, 0
+    for l in status.splitlines():
+        if l.startswith("# branch.head "):
+            head = l[len("# branch.head "):]
+            branch = head if head != "(detached)" else "?"
+        elif l.startswith("# branch.ab "):
+            m = re.match(r'# branch\.ab \+(\d+) -(\d+)$', l)
+            if m:
+                ahead, behind = int(m.group(1)), int(m.group(2))
+        elif l.strip() and not l.startswith("#"):
+            dirty += 1
+    return branch, ahead, behind, dirty
 
 
 def find_repos(root: Path, limit: int = 0) -> list:
@@ -67,19 +101,8 @@ def find_repos(root: Path, limit: int = 0) -> list:
 
 def scan_repo(repo: Path, root: Path) -> dict:
     name = str(repo.relative_to(root)) if str(repo).startswith(str(root)) else repo.name
-    status = git(repo, ["status", "--porcelain=v1", "-b"])
-    branch, ahead, behind, dirty = "?", 0, 0, 0
-    if status:
-        lines = status.splitlines()
-        head = lines[0] if lines else ""
-        dirty = len([l for l in lines[1:] if l.strip()])
-        m = re.match(r'## (?:No commits|(?:HEAD \(no branch\))|([^\.\s]+))', head)
-        if m and m.group(1):
-            branch = m.group(1)
-        am = re.search(r'ahead (\d+)', head)
-        bm = re.search(r'behind (\d+)', head)
-        ahead = int(am.group(1)) if am else 0
-        behind = int(bm.group(1)) if bm else 0
+    branch, ahead, behind, dirty = parse_status_v2(
+        git(repo, ["status", "--porcelain=v2", "--branch"]))
     ct = git(repo, ["log", "-1", "--format=%ct"])
     days = None
     if ct.isdigit():
@@ -127,7 +150,7 @@ def dashboard(root: Path, limit: int, as_html: bool, no_open: bool):
     for r in flagged[:40]:
         tags = " ".join(r["flags"])
         d = f"{r['days']}d" if r["days"] is not None else "?"
-        print(f"  {r['name'][:44]:<44} {DIM}{d:>5}{W}  {Y}{tags}{W}")
+        print(f"  {tty_safe(r['name'])[:44]:<44} {DIM}{d:>5}{W}  {Y}{tags}{W}")
     if len(flagged) > 40:
         print(f"  {DIM}... +{len(flagged)-40} more flagged{W}")
     clean = len(rows) - len(flagged)
@@ -136,7 +159,7 @@ def dashboard(root: Path, limit: int, as_html: bool, no_open: bool):
 
 def write_dashboard_html(rows: list, root: Path, no_open: bool):
     gen = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    data = json.dumps(rows)
+    data = script_json(rows)
     out = HERE / "repo-report.html"
     out.write_text("""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>RepoWarden</title><style>
@@ -154,7 +177,7 @@ td{padding:8px;border-bottom:1px solid #1a1a1a}tr:hover td{background:#141414}
 .stale{background:#3730a3;color:#c7d2fe}.no-readme,.no-license,.no-gitignore{background:#1e1e1e;color:#888}
 .ok{color:#4ade80}.name{color:#ddd;font-weight:500}
 </style></head><body>
-<div class="header"><h1>RepoWarden</h1><div class="sub">""" + f"{len(rows)} repos under {root} · {gen}" + """</div>
+<div class="header"><h1>RepoWarden</h1><div class="sub">""" + html.escape(f"{len(rows)} repos under {root} · {gen}") + """</div>
 <div class="controls"><input id="q" placeholder="Filter repos…" oninput="render()"></div></div>
 <div class="cards" id="stats"></div>
 <div class="main"><table><thead><tr>
@@ -202,7 +225,7 @@ def check(repo: Path):
     if not (repo / ".git").exists():
         print(f"{R}not a git repo: {repo}{W}")
         return 1
-    print(f"\n{B}  RepoWarden check — {repo.name}{W}")
+    print(f"\n{B}  RepoWarden check — {tty_safe(repo.name)}{W}")
     def line(ok, msg, warn=False):
         icon = f"{G}✓{W}" if ok else (f"{Y}⚠{W}" if warn else f"{R}✗{W}")
         print(f"  {icon} {msg}")
@@ -215,12 +238,15 @@ def check(repo: Path):
     line(any(f.startswith("licens") or f.startswith("licence") for f in files), "LICENSE present", warn=True)
 
     # quick secret scan of tracked files
-    tracked = git(repo, ["ls-files"]).splitlines()
+    # -z: unquoted paths (default output quotes unusual names, which then fail to open).
+    tracked = [p for p in git(repo, ["ls-files", "-z"]).split("\0") if p]
     hits = []
     for rel in tracked:
         fp = repo / rel
         try:
-            if fp.stat().st_size > 2_000_000:
+            # Skip symlinks and non-regular files: a tracked link to /dev/zero would hang
+            # the scan, and a link to ~/.ssh/... is not part of the repo.
+            if fp.is_symlink() or not fp.is_file() or fp.stat().st_size > 2_000_000:
                 continue
             text = fp.read_text(errors="ignore")
         except OSError:
@@ -230,7 +256,7 @@ def check(repo: Path):
                 hits.append((rel, label))
     line(not hits, f"secret scan: {len(hits)} potential secret(s)")
     for rel, label in hits[:10]:
-        print(f"      {R}{label}{W} in {rel}")
+        print(f"      {R}{label}{W} in {tty_safe(rel)}")
     print()
     return 1 if hits else 0
 
