@@ -284,7 +284,7 @@ def secrets(path: Path):
         return 1
     findings = [json.loads(l) for l in r.stdout.splitlines() if l.strip().startswith("{")]
     if not findings:
-        print(f"  {G}✓ no verified secrets found.{W}\n")
+        print(f"  {G}✓ no findings (verified or unverified).{W}\n")
         return 0
     print(f"  {R}{len(findings)} finding(s):{W}")
     for f in findings[:20]:
