@@ -20,7 +20,7 @@ _Screenshot coming soon._
 
 ## Installation
 
-Clone the private repository, then run the documented commands from its root. Install any dependencies listed under Requirements.
+Clone the repository, then run the documented commands from its root. Install any dependencies listed under Requirements.
 
 ```bash
 git clone https://github.com/SUDARSHANCHAUDHARI/RepoWarden.git
@@ -30,7 +30,7 @@ cd RepoWarden
 ## Usage
 
 ```bash
-python3 repo_warden.py                       # dashboard (terminal) of default root
+python3 repo_warden.py                       # dashboard (terminal) of repos under the current folder
 python3 repo_warden.py --html                # dashboard HTML
 python3 repo_warden.py --root PATH --limit N
 python3 repo_warden.py check [REPO_PATH]     # default: cwd
@@ -43,7 +43,7 @@ python3 repo_warden.py secrets [PATH]        # trufflehog; default: cwd
 
 ## Tools catalog
 
-Part of the private [SudarshanTechLabs Tools Catalog](https://github.com/SUDARSHANCHAUDHARI/ToolsCatalog), which tracks related utilities and portfolio readiness.
+Part of the [SudarshanTechLabs Tools Catalog](https://github.com/SUDARSHANCHAUDHARI/ToolsCatalog), which tracks related utilities and portfolio readiness.
 
 ## About
 
